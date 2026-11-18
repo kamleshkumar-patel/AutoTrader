@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     owner_password_hash: str | None = None
     configured_zerodha_user_id: str | None = None
     chartink_public_base_url: str | None = None
+    whatsapp_access_token: SecretStr | None = None
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_app_secret: SecretStr | None = None
+    whatsapp_verify_token: SecretStr | None = None
+    whatsapp_approver_phone: str | None = None
+    whatsapp_template_name: str | None = None
+    whatsapp_template_language: str = "en"
+    whatsapp_graph_api_version: str = "v27.0"
     live_enabled: bool = False
     approval_bypass_enabled: bool = False
     global_pause: bool = True

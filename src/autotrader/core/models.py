@@ -108,6 +108,7 @@ class ApprovalRequest(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     provider_message_id: Mapped[str | None] = mapped_column(String(128), unique=True)
     callback_message_id: Mapped[str | None] = mapped_column(String(128), unique=True)
+    decision_sender: Mapped[str | None] = mapped_column(String(32))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     order: Mapped[ProposedOrder] = relationship(back_populates="approvals")
 

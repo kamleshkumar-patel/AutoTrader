@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from autotrader.core.config import Settings, get_settings
 from autotrader.core.security import SecurityError, new_one_time_token, require_operator, verify_csrf
 from autotrader.api.chartink import router as chartink_router
+from autotrader.api.whatsapp import router as whatsapp_router
 
 
 class LoginRequest(BaseModel):
@@ -51,7 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError("Set AUTOTRADER_OWNER_PASSWORD_HASH before starting the dashboard")
 
     app = FastAPI(title=config.app_name, docs_url=None, redoc_url=None)
+    app.state.settings = config
     app.include_router(chartink_router)
+    app.include_router(whatsapp_router)
     app.add_middleware(
         SessionMiddleware,
         secret_key=config.session_secret.get_secret_value(),
