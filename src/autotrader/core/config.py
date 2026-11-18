@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     encryption_key: SecretStr | None = None
     owner_password_hash: str | None = None
     configured_zerodha_user_id: str | None = None
+    kite_api_key: str | None = None
+    kite_api_secret: SecretStr | None = None
     chartink_public_base_url: str | None = None
     whatsapp_access_token: SecretStr | None = None
     whatsapp_phone_number_id: str | None = None

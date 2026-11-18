@@ -139,6 +139,28 @@ class ExitReservation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class BrokerCredential(Base):
+    __tablename__ = "broker_credentials"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kite_user_id: Mapped[str] = mapped_column(String(32))
+    encrypted_access_token: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
+class BrokerStatusEvent(Base):
+    __tablename__ = "broker_status_events"
+    __table_args__ = (UniqueConstraint("broker_order_id", "identity_digest"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    broker_order_id: Mapped[UUID] = mapped_column(ForeignKey("broker_orders.id"), index=True)
+    identity_digest: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(32))
+    filled_quantity: Mapped[int] = mapped_column(Integer)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 

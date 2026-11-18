@@ -13,6 +13,8 @@ from autotrader.core.config import Settings, get_settings
 from autotrader.core.security import SecurityError, new_one_time_token, require_operator, verify_csrf
 from autotrader.api.chartink import router as chartink_router
 from autotrader.api.whatsapp import router as whatsapp_router
+from autotrader.api.kite_auth import router as kite_auth_router
+from autotrader.api.kite_postback import router as kite_postback_router
 
 
 class LoginRequest(BaseModel):
@@ -55,6 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = config
     app.include_router(chartink_router)
     app.include_router(whatsapp_router)
+    app.include_router(kite_auth_router)
+    app.include_router(kite_postback_router)
     app.add_middleware(
         SessionMiddleware,
         secret_key=config.session_secret.get_secret_value(),
