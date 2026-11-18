@@ -13,10 +13,28 @@ depends_on = None
 
 def upgrade() -> None:
     bind = op.get_bind()
-    Base.metadata.create_all(bind=bind)
+    names = (
+        "scanners",
+        "signal_inbox",
+        "proposed_orders",
+        "approval_requests",
+        "broker_orders",
+        "audit_events",
+        "outbox_events",
+    )
+    Base.metadata.create_all(bind=bind, tables=[Base.metadata.tables[name] for name in names])
 
 
 def downgrade() -> None:
     bind = op.get_bind()
-    Base.metadata.drop_all(bind=bind)
+    names = (
+        "scanners",
+        "signal_inbox",
+        "proposed_orders",
+        "approval_requests",
+        "broker_orders",
+        "audit_events",
+        "outbox_events",
+    )
+    Base.metadata.drop_all(bind=bind, tables=[Base.metadata.tables[name] for name in reversed(names)])
 

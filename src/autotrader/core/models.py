@@ -126,6 +126,18 @@ class BrokerOrder(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
 
+class ExitReservation(Base):
+    __tablename__ = "exit_reservations"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    proposed_order_id: Mapped[UUID] = mapped_column(ForeignKey("proposed_orders.id"), unique=True)
+    exchange: Mapped[str] = mapped_column(String(3))
+    symbol: Mapped[str] = mapped_column(String(32))
+    reserved_quantity: Mapped[int] = mapped_column(Integer)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 
