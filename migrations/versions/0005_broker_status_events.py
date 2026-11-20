@@ -1,7 +1,7 @@
 """Deduplicate repeated broker status callbacks."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "0005_broker_status_events"
 down_revision = "0004_broker_credentials"
@@ -22,7 +22,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("broker_order_id", "identity_digest"),
     )
-    op.create_index("ix_broker_status_events_broker_order_id", "broker_status_events", ["broker_order_id"])
+    op.create_index(
+        "ix_broker_status_events_broker_order_id", "broker_status_events", ["broker_order_id"]
+    )
 
 
 def downgrade() -> None:

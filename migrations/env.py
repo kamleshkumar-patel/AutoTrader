@@ -1,9 +1,9 @@
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from autotrader.core import models  # noqa: F401
 from autotrader.core.config import get_settings
 from autotrader.core.database import Base
-from autotrader.core import models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url)
@@ -37,4 +37,3 @@ if context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()
-

@@ -51,11 +51,18 @@ def decide(
         raise ApprovalError("approval request is not pending")
     expiry = approval.expires_at
     if expiry.tzinfo is None:
-        raise ApprovalError("approval expiry is missing timezone information")
+        expiry = expiry.replace(tzinfo=UTC)
     if current >= expiry:
         approval.state = ApprovalState.EXPIRED
         approval.decided_at = current
-        db.add(AuditEvent(actor="system", event_type="approval.expired", object_type="approval", object_id=str(approval.id)))
+        db.add(
+            AuditEvent(
+                actor="system",
+                event_type="approval.expired",
+                object_type="approval",
+                object_id=str(approval.id),
+            )
+        )
         db.commit()
         raise ApprovalError("approval request has expired")
     if not callback_message_id or db.scalar(
@@ -86,4 +93,3 @@ def decide(
             db.add(OutboxEvent(topic="order.approved", payload={"order_id": str(order.id)}))
     db.commit()
     return approval
-

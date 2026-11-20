@@ -22,22 +22,32 @@ async def receive_chartink(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Authenticate the configured scanner, persist signals, then acknowledge."""
-    scanner = db.scalar(select(Scanner).where(Scanner.secret_digest == digest_secret(scanner_secret)))
+    scanner = db.scalar(
+        select(Scanner).where(Scanner.secret_digest == digest_secret(scanner_secret))
+    )
     if scanner is None or not scanner.enabled:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown scanner")
     if scanner.exchange not in {"NSE", "BSE"}:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unsupported exchange")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unsupported exchange"
+        )
     try:
         payload = await request.json()
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Expected a JSON alert") from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Expected a JSON alert"
+        ) from exc
     if not isinstance(payload, dict):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Expected a JSON object")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Expected a JSON object"
+        )
 
     try:
         candidates = map_payload(scanner, payload)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
     accepted: list[str] = []
     duplicates: list[str] = []
@@ -76,4 +86,3 @@ async def receive_chartink(
         db.commit()
 
     return {"accepted": accepted, "duplicates": duplicates}
-

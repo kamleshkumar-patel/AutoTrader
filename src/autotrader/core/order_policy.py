@@ -43,7 +43,9 @@ def _round_to_tick(value: Decimal, tick: Decimal, rounding: str) -> Decimal:
 
 def limit_price(action: TradeAction, quote: Quote, buffer_percent: Decimal) -> Decimal:
     now = datetime.now(UTC)
-    observed = quote.observed_at if quote.observed_at.tzinfo else quote.observed_at.replace(tzinfo=UTC)
+    observed = (
+        quote.observed_at if quote.observed_at.tzinfo else quote.observed_at.replace(tzinfo=UTC)
+    )
     if (now - observed.astimezone(UTC)).total_seconds() > 3 or observed > now:
         raise OrderPolicyError("quote is stale or has a future timestamp")
     if quote.last_price <= 0 or buffer_percent < 0 or buffer_percent >= 100:
@@ -55,7 +57,11 @@ def limit_price(action: TradeAction, quote: Quote, buffer_percent: Decimal) -> D
     if action is TradeAction.BUY:
         price = _round_to_tick(quote.last_price * direction, quote.tick_size, ROUND_UP)
     else:
-        price = _round_to_tick(quote.last_price * (Decimal(1) - buffer_percent / Decimal(100)), quote.tick_size, ROUND_DOWN)
+        price = _round_to_tick(
+            quote.last_price * (Decimal(1) - buffer_percent / Decimal(100)),
+            quote.tick_size,
+            ROUND_DOWN,
+        )
     if price < quote.lower_circuit or price > quote.upper_circuit or price <= 0:
         raise OrderPolicyError("calculated limit is outside the exchange price band")
     return price
@@ -93,7 +99,9 @@ def prepare_order(
             percent = scanner.ppb_percent
             if percent is None or percent <= 0 or percent > 100:
                 raise OrderPolicyError("PPB percentage is missing or outside (0, 100]")
-            quantity = int((Decimal(available) * percent / Decimal(100)).to_integral_value(rounding=ROUND_DOWN))
+            quantity = int(
+                (Decimal(available) * percent / Decimal(100)).to_integral_value(rounding=ROUND_DOWN)
+            )
             if quantity < 1:
                 raise OrderPolicyError("PPB percentage rounds to zero shares")
     return OrderTerms(
@@ -104,4 +112,3 @@ def prepare_order(
         limit_price=price,
         mode=mode,
     )
-

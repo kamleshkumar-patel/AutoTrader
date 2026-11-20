@@ -31,4 +31,3 @@ class InstrumentCatalog:
             return self._by_key[key]
         except KeyError as exc:
             raise SignalValidationError(f"unknown cash instrument {key[0]}:{key[1]}") from exc
-

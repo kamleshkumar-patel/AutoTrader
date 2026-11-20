@@ -3,7 +3,14 @@
 from typing import Any
 
 from autotrader.core.models import Scanner
-from autotrader.core.signals import SignalCandidate, SignalValidationError, normalize_symbol, read_field, stable_digest, trading_day
+from autotrader.core.signals import (
+    SignalCandidate,
+    SignalValidationError,
+    normalize_symbol,
+    read_field,
+    stable_digest,
+    trading_day,
+)
 
 
 def payload_rows(payload: dict[str, Any], symbol_field: str) -> list[dict[str, Any]]:
@@ -44,7 +51,9 @@ def map_payload(scanner: Scanner, payload: dict[str, Any]) -> list[SignalCandida
             SignalCandidate(
                 symbol=symbol,
                 action=scanner.action,
-                identity_digest=stable_digest(str(scanner.id), symbol, scanner.action, identity_values),
+                identity_digest=stable_digest(
+                    str(scanner.id), symbol, scanner.action, identity_values
+                ),
                 trading_day=trading_day(),
                 source=row,
             )
@@ -52,4 +61,3 @@ def map_payload(scanner: Scanner, payload: dict[str, Any]) -> list[SignalCandida
     if not candidates:
         raise SignalValidationError("alert contains no symbol rows")
     return candidates
-

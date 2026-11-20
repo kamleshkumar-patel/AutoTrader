@@ -60,4 +60,3 @@ def stable_digest(scanner_id: str, symbol: str, action: TradeAction, fields: dic
         default=str,
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-

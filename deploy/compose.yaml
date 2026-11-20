@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: autotrader_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-autotrader}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autotrader_secure_password}
+      POSTGRES_DB: ${POSTGRES_DB:-autotrader}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-autotrader} -d ${POSTGRES_DB:-autotrader}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: autotrader_web
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      AUTOTRADER_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autotrader}:${POSTGRES_PASSWORD:-autotrader_secure_password}@postgres:5432/${POSTGRES_DB:-autotrader}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: autotrader_worker
+    restart: unless-stopped
+    command: ["python", "-m", "autotrader.worker"]
+    env_file:
+      - ../.env
+    environment:
+      AUTOTRADER_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autotrader}:${POSTGRES_PASSWORD:-autotrader_secure_password}@postgres:5432/${POSTGRES_DB:-autotrader}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: autotrader_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks:
+      - internal
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

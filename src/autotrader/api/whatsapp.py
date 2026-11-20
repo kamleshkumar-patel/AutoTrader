@@ -23,10 +23,14 @@ async def verify_subscription(
 ) -> Response:
     settings = request.app.state.settings
     expected = settings.whatsapp_verify_token
-    if mode != "subscribe" or expected is None or not hmac.compare_digest(
-        verify_token, expected.get_secret_value()
+    if (
+        mode != "subscribe"
+        or expected is None
+        or not hmac.compare_digest(verify_token, expected.get_secret_value())
     ):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Webhook verification failed")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Webhook verification failed"
+        )
     return Response(content=challenge, media_type="text/plain")
 
 
@@ -36,12 +40,18 @@ async def receive_decision(request: Request, db: Session = Depends(get_db)) -> d
     app_secret = settings.whatsapp_app_secret
     raw_body = await request.body()
     signature = request.headers.get("X-Hub-Signature-256")
-    if app_secret is None or not verify_signature(raw_body, signature, app_secret.get_secret_value()):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid webhook signature")
+    if app_secret is None or not verify_signature(
+        raw_body, signature, app_secret.get_secret_value()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Invalid webhook signature"
+        )
     try:
         payload = json.loads(raw_body)
     except (ValueError, UnicodeDecodeError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON callback") from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON callback"
+        ) from exc
     parsed = parse_button_decision(payload)
     if parsed is None:
         return {"status": "received"}
@@ -55,6 +65,7 @@ async def receive_decision(request: Request, db: Session = Depends(get_db)) -> d
         approval_id = UUID(approval_text)
         decide(db, approval_id, message_id, sender, decision == "approve")
     except (ValueError, ApprovalError) as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Approval is no longer actionable") from exc
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Approval is no longer actionable"
+        ) from exc
     return {"status": "processed"}
-

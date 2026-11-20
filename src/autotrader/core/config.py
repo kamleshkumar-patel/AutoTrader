@@ -50,8 +50,12 @@ class Settings(BaseSettings):
     def keep_live_mode_closed_without_prerequisites(self) -> "Settings":
         if self.live_enabled and self.global_pause:
             raise ValueError("live execution cannot be enabled while the global pause is active")
-        if self.live_enabled and (not self.order_worker_enabled or not self.configured_zerodha_user_id):
-            raise ValueError("live execution requires an enabled worker and configured Zerodha account")
+        if self.live_enabled and (
+            not self.order_worker_enabled or not self.configured_zerodha_user_id
+        ):
+            raise ValueError(
+                "live execution requires an enabled worker and configured Zerodha account"
+            )
         if self.live_enabled and not self.database_url.startswith("postgresql+psycopg://"):
             raise ValueError("live execution requires PostgreSQL")
         return self
@@ -60,4 +64,3 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings()
-

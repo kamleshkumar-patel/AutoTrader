@@ -27,7 +27,11 @@ def encrypt_secret(value: str, settings: Settings) -> str:
     key = settings.encryption_key
     if key is None:
         raise SecurityError("AUTOTRADER_ENCRYPTION_KEY is required to store credentials")
-    return Fernet(key.get_secret_value().encode("ascii")).encrypt(value.encode("utf-8")).decode("ascii")
+    return (
+        Fernet(key.get_secret_value().encode("ascii"))
+        .encrypt(value.encode("utf-8"))
+        .decode("ascii")
+    )
 
 
 def decrypt_secret(value: str, settings: Settings) -> str:
@@ -35,7 +39,11 @@ def decrypt_secret(value: str, settings: Settings) -> str:
     if key is None:
         raise SecurityError("AUTOTRADER_ENCRYPTION_KEY is required to read credentials")
     try:
-        return Fernet(key.get_secret_value().encode("ascii")).decrypt(value.encode("ascii")).decode("utf-8")
+        return (
+            Fernet(key.get_secret_value().encode("ascii"))
+            .decrypt(value.encode("ascii"))
+            .decode("utf-8")
+        )
     except (InvalidToken, ValueError) as exc:
         raise SecurityError("Stored credential could not be decrypted") from exc
 
@@ -54,8 +62,10 @@ def require_operator(request: Request) -> str:
     """Return the signed-in operator identity or reject the request."""
     operator = request.session.get("operator")
     if operator != "owner":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
-    return operator
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required"
+        )
+    return str(operator)
 
 
 class SessionSigner:
@@ -68,7 +78,7 @@ class SessionSigner:
         self._max_age = settings.session_max_age_seconds
 
     def issue(self, operator_id: str) -> str:
-        return self._serializer.dumps({"sub": operator_id, "nonce": new_one_time_token()})
+        return str(self._serializer.dumps({"sub": operator_id, "nonce": new_one_time_token()}))
 
     def read(self, value: str) -> str | None:
         try:
@@ -77,4 +87,3 @@ class SessionSigner:
             return None
         subject = payload.get("sub") if isinstance(payload, dict) else None
         return subject if isinstance(subject, str) else None
-

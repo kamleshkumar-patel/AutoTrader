@@ -44,4 +44,3 @@ class PositionSnapshot:
         # only approvals/work not yet visible to the broker are counted here.
         reserved = self.open_sell_remaining + self.unsubmitted_exit_reservations
         return max(0, gross_long - reserved)
-
