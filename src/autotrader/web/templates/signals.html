@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Signal Inbox - AutoTrader{% endblock %}
+{% block content %}
+<h2>ChartInk Signal Inbox</h2>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Received Time</th>
+        <th>Trading Day</th>
+        <th>Symbol</th>
+        <th>Status</th>
+        <th>Identity Digest</th>
+        <th>Rejection Reason</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in signals %}
+      <tr>
+        <td>{{ s.received_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td>{{ s.trading_day }}</td>
+        <td><strong>{{ s.symbol }}</strong></td>
+        <td>
+          {% if s.status == 'PROCESSED' %}
+            <span class="badge badge-success">{{ s.status }}</span>
+          {% elif s.status == 'ACCEPTED' %}
+            <span class="badge badge-info">{{ s.status }}</span>
+          {% else %}
+            <span class="badge badge-danger">{{ s.status }}</span>
+          {% endif %}
+        </td>
+        <td><code>{{ s.identity_digest[:16] }}...</code></td>
+        <td><small style="color: var(--danger);">{{ s.rejection_reason or '—' }}</small></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="color: var(--text-muted);">No signals received yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

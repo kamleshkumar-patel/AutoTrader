@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Overview - AutoTrader{% endblock %}
+{% block content %}
+<h2>System Overview & Controls</h2>
+
+<div class="grid">
+  <div class="card">
+    <h3>Live Execution Mode</h3>
+    <p>Current: 
+      {% if live_enabled %}
+        <span class="badge badge-success">LIVE TRADING</span>
+      {% else %}
+        <span class="badge badge-warning">DRY-RUN SIMULATION</span>
+      {% endif %}
+    </p>
+    <form action="/admin/api/controls/live-mode" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="enabled" value="{{ 'false' if live_enabled else 'true' }}">
+      <button type="submit" class="{{ 'btn-danger' if live_enabled else 'btn-success' }}">
+        {{ 'Switch to Dry-Run' if live_enabled else 'Enable Live Execution' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Emergency Interlock</h3>
+    <p>Global Pause:
+      {% if global_pause %}
+        <span class="badge badge-danger">PAUSED (ORDERS HALTED)</span>
+      {% else %}
+        <span class="badge badge-success">ARMED & ACTIVE</span>
+      {% endif %}
+    </p>
+    <form action="/admin/api/controls/global-pause" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="paused" value="{{ 'false' if global_pause else 'true' }}">
+      <button type="submit" class="{{ 'btn-success' if global_pause else 'btn-danger' }}">
+        {{ 'Resume Trading' if global_pause else 'Trigger Emergency Pause' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>WhatsApp Approvals</h3>
+    <p>Approval Mode:
+      {% if approval_bypass %}
+        <span class="badge badge-danger">BYPASS ENABLED (AUTO)</span>
+      {% else %}
+        <span class="badge badge-info">APPROVAL REQUIRED</span>
+      {% endif %}
+    </p>
+    <form action="/admin/api/controls/approval-bypass" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="bypass" value="{{ 'false' if approval_bypass else 'true' }}">
+      <button type="submit">
+        {{ 'Require WhatsApp Approvals' if approval_bypass else 'Enable Approval Bypass' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Zerodha Kite Session</h3>
+    <p>
+      {% if kite_connected %}
+        <span class="badge badge-success">CONNECTED ({{ kite_user_id }})</span><br>
+        <small style="color: var(--text-muted);">Expires at: {{ kite_expires_at }}</small>
+      {% else %}
+        <span class="badge badge-danger">DISCONNECTED</span>
+      {% endif %}
+    </p>
+    {% if not kite_connected %}
+      <form action="/admin/kite/login" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Connect Zerodha Kite</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>Recent Signal Executions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Symbol</th>
+        <th>Action</th>
+        <th>Qty</th>
+        <th>Price</th>
+        <th>Mode</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for order in recent_orders %}
+      <tr>
+        <td>{{ order.created_at.strftime('%H:%M:%S') }}</td>
+        <td><strong>{{ order.symbol }}</strong> ({{ order.exchange }})</td>
+        <td>{{ order.action }}</td>
+        <td>{{ order.quantity }}</td>
+        <td>₹{{ order.limit_price }}</td>
+        <td><span class="badge badge-info">{{ order.mode }}</span></td>
+        <td><span class="badge badge-success">{{ order.status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="color: var(--text-muted);">No orders recorded today yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

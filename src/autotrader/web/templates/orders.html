@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Orders - AutoTrader{% endblock %}
+{% block content %}
+<h2>Order & Execution History</h2>
+
+<div class="card">
+  <form method="GET" action="/admin/orders" style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+    <input type="text" name="symbol" placeholder="Filter by symbol (e.g. INFY)" value="{{ filter_symbol or '' }}" style="max-width: 200px; margin-bottom: 0;">
+    <select name="status" style="max-width: 200px; margin-bottom: 0;">
+      <option value="">All Statuses</option>
+      <option value="COMPLETE" {% if filter_status == 'COMPLETE' %}selected{% endif %}>COMPLETE</option>
+      <option value="OPEN" {% if filter_status == 'OPEN' %}selected{% endif %}>OPEN</option>
+      <option value="BLOCKED" {% if filter_status == 'BLOCKED' %}selected{% endif %}>BLOCKED</option>
+      <option value="REJECTED" {% if filter_status == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+    </select>
+    <button type="submit" style="white-space: nowrap;">Filter</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Date & Time</th>
+        <th>Symbol</th>
+        <th>Action</th>
+        <th>Quantity</th>
+        <th>Limit Price</th>
+        <th>Mode</th>
+        <th>Broker Order ID</th>
+        <th>Status</th>
+        <th>Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td><strong>{{ o.symbol }}</strong> ({{ o.exchange }})</td>
+        <td>{{ o.action }}</td>
+        <td>{{ o.quantity }}</td>
+        <td>₹{{ o.limit_price }}</td>
+        <td><span class="badge badge-info">{{ o.mode }}</span></td>
+        <td><code>{{ o.broker_order_id or '—' }}</code></td>
+        <td>
+          {% if o.status == 'COMPLETE' %}
+            <span class="badge badge-success">{{ o.status }}</span>
+          {% elif o.status in ['BLOCKED', 'REJECTED'] %}
+            <span class="badge badge-danger">{{ o.status }}</span>
+          {% else %}
+            <span class="badge badge-warning">{{ o.status }}</span>
+          {% endif %}
+        </td>
+        <td><small>{{ o.message or '—' }}</small></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" style="color: var(--text-muted);">No matching orders found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

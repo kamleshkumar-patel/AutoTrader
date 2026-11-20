@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Scanners - AutoTrader{% endblock %}
+{% block content %}
+<h2>Scanner Configuration</h2>
+
+<div class="grid">
+  <div class="card" style="grid-column: span 2;">
+    <h3>Active ChartInk Scanners</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Action</th>
+          <th>Exchange</th>
+          <th>Sizing Rule</th>
+          <th>Price Buffer</th>
+          <th>Status</th>
+          <th>Live Verified</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scanners %}
+        <tr>
+          <td><strong>{{ s.name }}</strong></td>
+          <td>{{ s.action }}</td>
+          <td>{{ s.exchange }}</td>
+          <td>
+            {% if s.action == 'BUY' %}
+              ₹{{ s.rupee_amount }}
+            {% elif s.action == 'PPB' %}
+              {{ s.ppb_percent }}% of long
+            {% else %}
+              100% full exit
+            {% endif %}
+          </td>
+          <td>+{{ s.price_buffer_percent }}%</td>
+          <td>
+            {% if s.enabled %}
+              <span class="badge badge-success">Enabled</span>
+            {% else %}
+              <span class="badge badge-danger">Disabled</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.live_validated %}
+              <span class="badge badge-success">Validated</span>
+            {% else %}
+              <span class="badge badge-warning">Dry-Run Only</span>
+            {% endif %}
+          </td>
+          <td>
+            <form action="/admin/api/scanners/{{ s.id }}/toggle" method="POST" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">
+                {{ 'Disable' if s.enabled else 'Enable' }}
+              </button>
+            </form>
+            {% if not s.live_validated %}
+            <form action="/admin/api/scanners/{{ s.id }}/validate-live" method="POST" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn-success" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">
+                Mark Validated
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="color: var(--text-muted);">No scanners configured yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Add New Scanner</h3>
+    <form action="/admin/api/scanners" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      
+      <label>Scanner Name</label>
+      <input type="text" name="name" required placeholder="e.g. 15min Breakout Buy">
+
+      <label>Trade Action</label>
+      <select name="action">
+        <option value="BUY">BUY</option>
+        <option value="SELL">SELL</option>
+        <option value="PPB">PPB (Partial Profit Booking)</option>
+      </select>
+
+      <label>Exchange</label>
+      <select name="exchange">
+        <option value="NSE">NSE</option>
+        <option value="BSE">BSE</option>
+      </select>
+
+      <label>Rupee Budget (for BUY)</label>
+      <input type="number" step="0.01" name="rupee_amount" placeholder="e.g. 25000">
+
+      <label>PPB Percentage (for PPB)</label>
+      <input type="number" step="0.01" name="ppb_percent" placeholder="e.g. 50">
+
+      <label>Price Buffer Percent (LIMIT price offset)</label>
+      <input type="number" step="0.01" name="price_buffer_percent" value="0.25">
+
+      <label>Symbol Field Path</label>
+      <input type="text" name="symbol_field" value="symbol">
+
+      <button type="submit" style="margin-top: 1rem;">Create Scanner & Generate Secret</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

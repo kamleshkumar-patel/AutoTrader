@@ -4,17 +4,24 @@ import base64
 import hashlib
 import hmac
 import secrets
+
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, SecretStr
 from starlette.middleware.sessions import SessionMiddleware
 
-from autotrader.core.config import Settings, get_settings
-from autotrader.core.security import SecurityError, new_one_time_token, require_operator, verify_csrf
 from autotrader.api.chartink import router as chartink_router
-from autotrader.api.whatsapp import router as whatsapp_router
 from autotrader.api.kite_auth import router as kite_auth_router
 from autotrader.api.kite_postback import router as kite_postback_router
+from autotrader.api.whatsapp import router as whatsapp_router
+from autotrader.core.config import Settings, get_settings
+from autotrader.core.security import (
+    SecurityError,
+    new_one_time_token,
+    require_operator,
+    verify_csrf,
+)
+from autotrader.web.dashboard import router as dashboard_router
 
 
 class LoginRequest(BaseModel):
@@ -41,7 +48,9 @@ def verify_password(password: str, encoded: str | None) -> bool:
 def hash_password(password: str) -> str:
     """Create a salted scrypt password record for initial operator setup."""
     salt = secrets.token_urlsafe(18)
-    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt.encode("ascii"), n=2**14, r=8, p=1)
+    digest = hashlib.scrypt(
+        password.encode("utf-8"), salt=salt.encode("ascii"), n=2**14, r=8, p=1, dklen=32
+    )
     encoded = base64.urlsafe_b64encode(digest).decode("ascii")
     return f"scrypt${salt}${encoded}"
 
@@ -59,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(whatsapp_router)
     app.include_router(kite_auth_router)
     app.include_router(kite_postback_router)
+    app.include_router(dashboard_router)
     app.add_middleware(
         SessionMiddleware,
         secret_key=config.session_secret.get_secret_value(),
@@ -87,7 +97,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/admin/session")
     async def login(body: LoginRequest, request: Request, response: Response) -> dict[str, str]:
         if not verify_password(body.password.get_secret_value(), config.owner_password_hash):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+            )
         request.session.clear()
         request.session["operator"] = "owner"
         request.session["csrf_token"] = new_one_time_token()
@@ -113,5 +125,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
-
+app: FastAPI | None
+try:
+    app = create_app()
+except RuntimeError:
+    app = None
